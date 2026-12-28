@@ -1,153 +1,247 @@
 namespace index
 
-// Every experiment has its own repository and Pages site.
-// Add an entry here after its site is live. Keep slugs and titles plain text.
+priv const ORG: str = "https://github.com/blood-lang-code"
+priv const BLOOD: str = "https://blood-lang.org/"
+priv const RED: str = "#ff404d"
+priv const PAPER: str = "#fff3de"
+priv const INK: str = "#101012"
+
+@derive(Copy)
+priv enum Art { NoughtsAndCrosses }
+
 priv struct Experiment {
+    priv number: str
     priv slug: str
     priv title: str
     priv summary: str
-    priv button: str
-    priv art: str
+    priv action: str
+    priv highlights: str
+    priv version: str
+    priv status: str
+    priv art: Art
 }
 
+// A stable number and a repository slug are enough to keep links independent
+// of display order. Store the compiler version actually used by each project.
 priv fn catalog() -> Vec<Experiment> {
     [
         Experiment {
-            slug: "xoxoxo",
-            title: "XOXOXO",
-            summary: "Tic-tac-toe for one or two. Share a screen with a friend, or see if you can outsmart the computer.",
-            button: "Play game",
-            art: duo(),
+            number: "001",
+            slug: "tic-tac-toe",
+            title: "Tic Tac Toe",
+            summary: "Play a friend on one screen or take on the computer at three difficulty levels. First to two wins.",
+            action: "Play game",
+            highlights: "Minimax AI · 5,478 legal boards · Zero JavaScript",
+            version: "0.0.25",
+            status: "Live",
+            art: .NoughtsAndCrosses,
         }
     ]
 }
 
-priv fn escape(value: str) -> str {
-    value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
-}
-
-priv fn card(item: Experiment, number: u64) -> str {
-    let slug = escape(item.slug)
-    let out = "<article><div class=art>${item.art}</div>"
-    out.push("<section><small>EXPERIMENT ${if number < 10 { "0" } else { "" }}$number</small>")
-    out.push("<h2>${escape(item.title)}</h2><p>${escape(item.summary)}</p>")
-    out.push("<div class=actions><a class=play href='/$slug/'>${escape(item.button)} <span aria-hidden=true>→</span></a>")
-    out.push("<a class=source href='https://github.com/blood-lang-code/$slug'>Source <span aria-hidden=true>↗</span></a></div>")
-    out.push("</section></article>\n")
-    out
+priv fn row(mut out: str, item: Experiment) {
+    let repo = "$ORG/${item.slug}"
+    group(mut out, .Article, "project")
+    open_tag(mut out, .Div, [("class", "preview"), ("aria-hidden", "true")])
+    for location in ["nw", "ne", "sw", "se"] { text(mut out, .Span, "pin $location", "+") }
+    match item.art { .NoughtsAndCrosses => emblem(mut out) }
+    close_tag(mut out, .Div)
+    group(mut out, .Section, "details")
+    group(mut out, .Div, "meta")
+    text(mut out, .Span, "number", "Experiment ${item.number}")
+    text(mut out, .Span, "status", item.status)
+    text(mut out, .Span, "version", "Blood ${item.version}")
+    close_tag(mut out, .Div)
+    text(mut out, .Subhead, "name", item.title)
+    text(mut out, .Paragraph, "summary", item.summary)
+    text(mut out, .Paragraph, "facts", item.highlights)
+    group(mut out, .Nav, "links")
+    link(mut out, "play", "/${item.slug}/", "${item.action} →")
+    link(mut out, "external", repo, "Source ↗")
+    link(mut out, "external", "$repo/blob/main/INDICES.md", "Learnings ↗")
+    close_tag(mut out, .Nav)
+    close_tag(mut out, .Section)
+    close_tag(mut out, .Article)
 }
 
 priv fn page() -> str {
-    let out = head()
-    out.push(brand())
-    out.push("<main><h1>Experiments<span>.</span></h1><p>Small projects written entirely in <a href='https://blood-lang.org/'>Blood</a>. Each one lives in its own repo.</p>")
-    let projects = catalog()
-    for i in 0..projects.len() { out.push(card(projects[i], i + 1)) }
-    out.push("</main><footer><span>Blood Lang Code</span><a class=source href='https://github.com/blood-lang-code/blood-lang-code.github.io'>Index source ↗</a></footer></body></html>\n")
+    let title = "Experiments · Blood Lang Code"
+    let intro = "Applications built in Blood, with source code and engineering notes."
+    let out = document(PageInfo { title, description: intro.clone() }, theme())
+    group(mut out, .Header, "top")
+    group(mut out, .Div, "brand")
+    text(mut out, .Span, "dot", "")
+    out.push("Blood Lang Code")
+    close_tag(mut out, .Div)
+    link(mut out, "external", ORG, "GitHub ↗")
+    close_tag(mut out, .Header)
+    group(mut out, .Main, "index")
+    group(mut out, .Heading, "hero")
+    out.push("Experiments")
+    text(mut out, .Span, "period", ".")
+    close_tag(mut out, .Heading)
+    text(mut out, .Paragraph, "intro", intro)
+    for item in catalog() { row(mut out, item) }
+    close_tag(mut out, .Main)
+    group(mut out, .Footer, "bottom")
+    link(mut out, "external", BLOOD, "About Blood ↗")
+    link(mut out, "external", "$ORG/blood-lang-code.github.io", "Index source ↗")
+    close_tag(mut out, .Footer)
+    finish(mut out)
     out
 }
 
-pub fn main() needs { std.sys.Fs } fails { std.sys.IoError } {
-    std.sys.Fs.make_dir_all("public")?
-    std.sys.write_text("public/index.html", page())?
+// Preserve old bookmarks without keeping a duplicate game repository.
+priv fn redirect(file: str) -> str {
+    let target = "/tic-tac-toe/$file"
+    let out = document(PageInfo { title: "Tic Tac Toe", description: "This experiment has moved.", redirect: target.clone() }, theme())
+    link(mut out, "external", target, "Continue to Tic Tac Toe →")
+    finish(mut out)
+    out
 }
 
-test "every experiment has its own Pages link and GitHub repository" {
-    let html = page()
+priv const LEGACY: [str; 3] = ["index.html", "local.html", "perfect.html"]
+
+pub fn main() needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all("public/xoxoxo")?
+    std.sys.write_text("public/index.html", page())?
+    for file in LEGACY { std.sys.write_text("public/xoxoxo/$file", redirect(file))? }
+}
+
+test "every stable experiment number links to a unique project, demo and findings" {
+    let rendered = page()
     let slugs: std.Set<str> = std.Set.new()
-    assert !html.contains("<script")
+    let numbers: std.Set<str> = std.Set.new()
     for item in catalog() {
         assert !item.slug.is_empty() && !item.slug.contains("/") && !item.slug.contains("..")
         assert slugs.insert(item.slug.clone())
-        assert html.contains("href='/${item.slug}/'")
-        assert html.contains("href='https://github.com/blood-lang-code/${item.slug}'")
+        assert numbers.insert(item.number.clone())
+        assert rendered.contains("Experiment ${item.number}")
+        assert rendered.contains("href=\"/${item.slug}/\"")
+        assert rendered.contains("href=\"$ORG/${item.slug}\"")
+        assert rendered.contains("href=\"$ORG/${item.slug}/blob/main/INDICES.md\"")
     }
-    assert slugs.contains("xoxoxo")
+    assert slugs.contains("tic-tac-toe") && numbers.contains("001")
+    assert !rendered.contains("xoxoxo")
 }
 
-test "plain text stays out of the markup" {
-    assert escape("x & <y>") == "x &amp; &lt;y&gt;"
-}
-
-priv fn head() -> str {
-    """
-    <!doctype html>
-    <html lang="en"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#fff9ec">
-    <meta name="description" content="Play and explore small experiments made with the Blood programming language.">
-    <title>Experiments · Blood Lang Code</title>
-    <style>
-    :root{--ink:#201f21;--red:#ff5445;--paper:#fff9ec;--gold:#ffcf44}
-    *{box-sizing:border-box}
-    body{margin:0 auto;width:min(1100px,90%);min-height:100svh;display:flex;flex-direction:column;color:var(--ink);font:16px Arial,Helvetica,sans-serif;background:radial-gradient(#e6dece .9px,transparent 1.1px) 0 0/19px 19px,var(--paper)}
-    a{color:inherit;text-decoration:none;line-height:1.1}
-    a:focus-visible{outline:4px solid #3e61db;outline-offset:4px}
-    .top,footer,.logo,.source,.actions,.play{display:flex;justify-content:space-between;align-items:center}
-    .top,footer{padding:22px 0;border-bottom:2px solid;background:var(--paper)}
-    .logo{font-size:20px;letter-spacing:-1px;font-weight:900;gap:9px}
-    .logo svg{width:32px;height:38px}.source{font-size:15px;font-weight:bold;gap:7px}
-    .source:hover,p a{text-decoration:underline;text-underline-offset:4px}
-    main{flex:1;padding:clamp(52px,7vw,90px) 0}
-    h1,h2{margin:0;font-weight:900;letter-spacing:-.044em;line-height:1;-webkit-text-stroke:.018em}
-    h1{font-size:clamp(45px,8vw,100px)}h1 span{color:var(--red)}
-    p{font-size:clamp(17px,1.7vw,21px);line-height:1.55;letter-spacing:-.02em;margin:18px 0 0;color:#4d4844}
-    p a{font-weight:700;text-decoration-color:var(--red);text-decoration-thickness:3px}
-    article{background:#fffef8;display:grid;grid-template-columns:46% 1fr;border:3px solid var(--ink);border-radius:28px;box-shadow:7px 8px var(--ink);overflow:hidden;margin:46px 6px 0 0}
-    .art{background:var(--gold);display:grid;place-items:center;border-right:3px solid var(--ink);position:relative}
-    .duo{width:77%;overflow:visible;transform:rotate(-6deg);transition:transform .25s}
-    @media(prefers-reduced-motion:no-preference){article:hover .duo{transform:rotate(0) scale(1.04)}}
-    section{padding:clamp(30px,4.4vw,60px)}
-    small{font:700 13px/1.4 ui-monospace,monospace;letter-spacing:.12em}
-    h2{font-size:clamp(42px,5vw,68px);margin:15px 0}
-    section p{max-width:425px;font-size:18px;margin:0}
-    .actions{justify-content:start;gap:28px;margin-top:30px}
-    .play{font-weight:bold;gap:18px;background:var(--red);font-size:17px;padding:12px 21px;border-radius:14px;border:2.5px solid;box-shadow:3px 4px var(--ink);transition:transform .15s,box-shadow .15s}
-    .play span{font-size:24px}.play:hover{transform:translate(-1px,-2px);box-shadow:4px 6px var(--ink)}
-    .play:active{transform:translate(3px,4px);box-shadow:none}
-    footer{border-bottom:0;border-top:2px solid var(--ink);font-size:14px;gap:10px}
-    @media(max-width:760px){
-    article{grid-template-columns:1fr;margin-top:29px;box-shadow:5px 6px var(--ink);border-radius:22px}
-    .art{border-right:0;border-bottom:3px solid var(--ink);padding:28px 0}
-    .duo{max-width:320px;width:67%}
-    .top,footer{padding:14px 0}.logo{font-size:17px;gap:6px}.logo svg{width:25px;height:30px}
-    .source{font-size:14px}section{padding:26px 22px 30px}section p{font-size:16px}
-    h1{font-size:clamp(43px,12vw,74px)}h2{margin:10px 0}
-    .actions{gap:20px;margin-top:22px}.play{font-size:16px;gap:12px;padding:9px 14px}
+test "legacy Pages routes include a redirect and a visible fallback" {
+    let expected: [str; 3] = ["index.html", "local.html", "perfect.html"]
+    for i in 0..3u64 {
+        let file = LEGACY[i]
+        assert expected[i] == file
+        let rendered = redirect(file)
+        assert rendered.contains("0;url=/tic-tac-toe/$file")
+        assert rendered.contains("href=\"/tic-tac-toe/$file\"")
     }
-    </style></head><body>
-    """
 }
 
-priv fn brand() -> str {
-    """
-    <div class="top"><a class="logo" href="https://blood-lang-code.github.io/">
-    <svg viewBox="0 0 36 42" aria-hidden="true"><path d="M18 2C14 10 2 17 2 26a16 15 0 0 0 32 0C34 17 22 9 18 2Z" fill="#ff5445" stroke="#201f21" stroke-width="2.8" stroke-linejoin="round"/><path d="M12 23v4m11-4v4m-10 4q5 5 10 0" fill="none" stroke="#201f21" stroke-width="2.5" stroke-linecap="round"/></svg>
-    Blood Lang Code</a><a class="source" href="https://github.com/blood-lang-code">GitHub <span aria-hidden="true">↗</span></a></div>
-    """
+// Selectors use a tag or a class and an optional interaction state.
+// Build each declaration separately from a property and a value.
+priv fn rule(mut out: str, selector: str, properties: [(str, str)]) {
+    out.push(selector)
+    out.push("{")
+    for pair in properties {
+        out.push(pair.0)
+        out.push(":")
+        out.push(pair.1)
+        out.push(";")
+    }
+    out.push("}")
 }
 
-priv fn duo() -> str {
-    """
-    <svg class="duo" viewBox="0 0 340 162" aria-hidden="true" fill="none" stroke="#201f21" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke-width="3.3" fill="#ffcf44"><path d="M16 94Q16 113 1 115Q16 116 16 135Q19 117 32 115Q18 112 16 94Z"/>
-    <path d="M173 0Q173 22 154 24Q173 26 173 47Q176 26 192 24Q176 21 173 0Z"/></g>
-    <path d="M17 37 4 31M26 22 19 9M312 34 324 19M320 44 337 40"/>
-    <g transform="translate(35 27) rotate(-10 61 65)">
-    <path id="cross" d="M7 31C-10 10 16-10 33 5L61 32 89 5C108-11 133 12 115 32L88 60 115 89C132 108 109 133 89 116L61 89 33 116C13 134-11 108 7 89L33 60Z" transform="translate(1 6)" fill="#201f21"/>
-    <path d="M7 31C-10 10 16-10 33 5L61 32 89 5C108-11 133 12 115 32L88 60 115 89C132 108 109 133 89 116L61 89 33 116C13 134-11 108 7 89L33 60Z" fill="#ff5445"/>
-    <path d="M14 23Q10 16 18 13" stroke="#fff9ec" stroke-width="6"/>
-    <path d="M35 47H91M39 47q0 20 13 17Q60 63 60 47M66 47Q66 65 78 64Q88 63 87 47" fill="#201f21"/>
-    <path d="m47 52-3 4m31-4-3 4" stroke="white" stroke-width="2.3"/>
-    <path d="M56 73Q64 80 73 71" stroke-width="3.6"/></g>
-    <g transform="rotate(10 245 90)">
-    <circle cx="245" cy="94" r="63" fill="#201f21"/><circle cx="245" cy="88" r="63" fill="#1eb8a3"/>
-    <path d="M202 65Q206 55 218 49" stroke="#fff9ec" stroke-width="6"/>
-    <ellipse cx="245" cy="100" rx="26" ry="28" fill="#201f21"/>
-    <path d="M226 112Q247 95 264 113Q246 139 226 112Z" stroke-width="2" fill="#ff8b79"/>
-    <path d="M224 52v10m41-10v10" stroke-width="8"/>
-    <path d="M209 75h7m57 0h7" stroke="#ffbc98" stroke-width="6"/></g>
-    <path d="m315 126 8 6m-13 4 5 11M172 128l-2 13m-8-17-7 10" stroke-width="3.3"/>
-    </svg>
-    """
+priv fn scale(low: u64, fluid: u64, high: u64) -> str {
+    "clamp(${low}px,${fluid}vw,${high}px)"
+}
+
+priv fn theme() -> str {
+    let out = ""
+    let edge = "#353438"
+    let muted = "#b9b7b4"
+    rule(mut out, "*", [("box-sizing", "border-box"), ("margin", "0")])
+    rule(mut out, "body", [
+        ("background-color", INK), ("color", PAPER), ("font-family", std.text.join(["Arial", "sans-serif"], ",")),
+        ("max-width", "1080px"), ("width", "89%"), ("margin-inline", "auto"),
+        ("min-height", "100svh"), ("display", "flex"), ("flex-direction", "column"),
+    ])
+    rule(mut out, "a", [
+        ("text-decoration", "none"), ("color", "inherit"), ("font-size", "15px"),
+        ("font-weight", "600"), ("display", "inline-flex"), ("min-height", "44px"),
+        ("align-items", "center"), ("white-space", "nowrap"),
+    ])
+    rule(mut out, "a:focus-visible", [
+        ("outline-style", "solid"), ("outline-width", "3px"), ("outline-color", PAPER),
+        ("outline-offset", "5px"),
+    ])
+    rule(mut out, ".external:hover", [("color", "#ff707a")])
+    for part in [".top", ".bottom", ".brand", ".links", ".meta"] {
+        rule(mut out, part, [("display", "flex"), ("align-items", "center"), ("flex-wrap", "wrap")])
+    }
+    for band in [".top", ".bottom"] {
+        rule(mut out, band, [("justify-content", "space-between"), ("padding-block", scale(12, 2, 22))])
+    }
+    rule(mut out, ".top", [
+        ("border-bottom-color", edge.clone()), ("border-bottom-width", "1px"), ("border-bottom-style", "solid"),
+    ])
+    rule(mut out, ".brand", [
+        ("font-size", scale(17, 2, 21)), ("letter-spacing", "-.045em"), ("font-weight", "700"), ("gap", "11px"),
+    ])
+    rule(mut out, ".dot", [
+        ("background-color", RED), ("width", "15px"), ("height", "15px"), ("border-radius", "50%"),
+    ])
+    rule(mut out, ".index", [("flex-grow", "1"), ("padding-top", scale(40, 6, 82))])
+    rule(mut out, ".hero", [
+        ("font-size", scale(42, 14, 112)), ("letter-spacing", "-.054em"), ("line-height", "1"),
+    ])
+    rule(mut out, ".period", [("color", RED)])
+    rule(mut out, ".intro", [
+        ("margin-block", scale(14, 2, 22)), ("margin-bottom", scale(36, 5, 62)),
+        ("font-size", scale(17, 2, 21)), ("color", muted.clone()), ("line-height", "1.45"), ("letter-spacing", "-.02em"),
+    ])
+    rule(mut out, ".project", [
+        ("display", "flex"), ("align-items", "stretch"), ("flex-wrap", "wrap"),
+        ("gap", scale(28, 5, 76)), ("padding-block", scale(24, 4, 50)),
+        ("border-block-style", "solid"), ("border-block-color", edge), ("border-block-width", "1px"),
+    ])
+    rule(mut out, ".preview", [
+        ("position", "relative"), ("flex-grow", "1"), ("min-width", "0"), ("flex-basis", "340px"),
+        ("background-color", "#1b1b1f"), ("display", "grid"), ("place-items", "center"),
+        ("padding-block", scale(32, 5, 58)), ("border-radius", "8px"),
+    ])
+    rule(mut out, ".emblem", [("width", "72%"), ("max-width", "324px"), ("display", "block")])
+    rule(mut out, ".pin", [
+        ("position", "absolute"), ("font-size", "19px"), ("line-height", "1"), ("color", "#737278"),
+    ])
+    for corner in [(".nw", "top", "left"), (".ne", "top", "right"), (".sw", "bottom", "left"), (".se", "bottom", "right")] {
+        rule(mut out, corner.0, [(corner.1.clone(), "13px"), (corner.2.clone(), "16px")])
+    }
+    rule(mut out, ".details", [("flex-grow", "2"), ("flex-basis", "410px"), ("align-self", "center")])
+    rule(mut out, ".meta", [
+        ("font-family", "monospace"), ("font-size", "13px"), ("gap", scale(12, 2, 22)), ("color", muted.clone()),
+    ])
+    rule(mut out, ".number", [
+        ("letter-spacing", ".08em"), ("text-transform", "uppercase"), ("font-weight", "700"), ("color", "#ff616c"),
+    ])
+    rule(mut out, ".status", [
+        ("border-left-style", "solid"), ("border-left-color", "#57555c"), ("border-left-width", "1px"),
+        ("padding-left", scale(12, 2, 22)), ("color", PAPER),
+    ])
+    rule(mut out, ".name", [
+        ("font-size", scale(42, 5, 65)), ("letter-spacing", "-.055em"), ("margin-top", "15px"),
+    ])
+    rule(mut out, ".summary", [
+        ("color", muted.clone()), ("font-size", "18px"), ("line-height", "1.5"), ("max-width", "465px"),
+        ("margin-top", "10px"), ("letter-spacing", "-.015em"),
+    ])
+    rule(mut out, ".facts", [
+        ("font-size", "14px"), ("line-height", "1.55"), ("margin-top", "15px"), ("color", "#dfdcd7"),
+    ])
+    rule(mut out, ".links", [("gap", scale(13, 3, 28)), ("margin-top", "26px")])
+    rule(mut out, ".play", [
+        ("background-color", RED), ("color", INK), ("padding-inline", scale(13, 3, 24)),
+        ("min-height", "48px"), ("border-radius", "7px"), ("font-weight", "700"),
+    ])
+    rule(mut out, ".play:hover", [("background-color", "#ff7680")])
+    rule(mut out, ".bottom", [("color", muted.clone()), ("margin-top", "16px")])
+    out
 }
