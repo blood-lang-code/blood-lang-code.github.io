@@ -31,7 +31,7 @@ priv fn catalog() -> Vec<Experiment> {
             title: "Tic Tac Toe",
             summary: "Play a friend on one screen or take on the computer at three difficulty levels. First to two wins.",
             action: "Play game",
-            highlights: "Minimax AI · 5,478 legal boards · Zero JavaScript",
+            highlights: "Blood UI · WebAssembly · Minimax AI",
             version: "0.0.25",
             status: "Live",
             art: .NoughtsAndCrosses,
