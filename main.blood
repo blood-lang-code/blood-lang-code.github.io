@@ -89,7 +89,7 @@ priv fn head() -> str {
     .logo svg{width:32px;height:38px}.source{font-size:15px;font-weight:bold;gap:7px}
     .source:hover,p a{text-decoration:underline;text-underline-offset:4px}
     main{flex:1;padding:clamp(52px,7vw,90px) 0}
-    h1,h2{margin:0;font-weight:900;letter-spacing:-.078em;line-height:1;-webkit-text-stroke:.032em}
+    h1,h2{margin:0;font-weight:900;letter-spacing:-.044em;line-height:1;-webkit-text-stroke:.018em}
     h1{font-size:clamp(45px,8vw,100px)}h1 span{color:var(--red)}
     p{font-size:clamp(17px,1.7vw,21px);line-height:1.55;letter-spacing:-.02em;margin:18px 0 0;color:#4d4844}
     p a{font-weight:700;text-decoration-color:var(--red);text-decoration-thickness:3px}
@@ -151,4 +151,3 @@ priv fn duo() -> str {
     </svg>
     """
 }
-
